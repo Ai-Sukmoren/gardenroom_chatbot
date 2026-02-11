@@ -13,34 +13,23 @@ st.set_page_config(
 st.title("🌿 Gardenroom Chatbot")
 
 # ------------------------
-# SIDEBAR
-# ------------------------
-with st.sidebar:
-    st.header("Settings")
-    if st.button("🗑 Clear Chat"):
-        st.session_state.messages = []
-        st.rerun()
-
-# ------------------------
-# SESSION STATE INIT
+# SESSION MEMORY
 # ------------------------
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# ------------------------
-# DISPLAY CHAT HISTORY
-# ------------------------
+# Display chat history
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
 # ------------------------
-# USER INPUT
+# INPUT
 # ------------------------
-prompt = st.chat_input("Ask me anything...")
+prompt = st.chat_input("Ask me about hotel services...")
 
 if prompt:
-    # Save user message
+    # Store user message
     st.session_state.messages.append(
         {"role": "user", "content": prompt}
     )
@@ -48,7 +37,7 @@ if prompt:
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # Generate assistant response
+    # Assistant response
     with st.chat_message("assistant"):
         try:
             with st.spinner("Jarvis is thinking..."):
@@ -57,10 +46,10 @@ if prompt:
             st.markdown(response)
 
         except Exception as e:
-            response = f"❌ Error: {str(e)}"
-            st.error(response)
+            response = f"❌ Error: {e}"
+            st.markdown(response)
 
-    # Save assistant message
+    # Save assistant response
     st.session_state.messages.append(
         {"role": "assistant", "content": response}
     )

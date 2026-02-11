@@ -2,31 +2,32 @@ from langchain.tools import Tool
 from langchain.agents import AgentExecutor, create_react_agent
 from langchain.chains.conversation.memory import ConversationBufferWindowMemory
 from langchain.prompts import PromptTemplate
+from langchain_community.chat_models import ChatOllama
 
-from utilities.llm import LLMService
-from utilities.function import chain_function   # ✅ FIXED IMPORT
+from utilities.function import chain_function
+
 
 # ------------------------
-# INIT LLM
+# LLM (LangChain Ollama)
 # ------------------------
-llm_service = LLMService()
-llm = llm_service.openai_llm  # ChatOpenAI instance
+llm = ChatOllama(
+    model="gemma3:4b",
+    temperature=0.3
+)
+
 
 # ------------------------
 # TOOLS
 # ------------------------
-FUNCTION_1_DESCRIPTION = """
-This tool answers cybersecurity questions using available knowledge sources.
-"""
-
 tools = [
     Tool.from_function(
-        name="function_1",   
-        description=FUNCTION_1_DESCRIPTION,
+        name="function_1",
+        description="Use this tool to answer hotel-related questions.",
         func=chain_function.function_1,
         return_direct=True,
     )
 ]
+
 
 # ------------------------
 # MEMORY
@@ -37,27 +38,23 @@ memory = ConversationBufferWindowMemory(
     return_messages=True,
 )
 
+
 # ------------------------
 # PROMPT
 # ------------------------
 agent_prompt = PromptTemplate.from_template(
 """
-ROLES:
-My name is 'Jarvis.'
-I am a specialized hotel expert.
-
-TOOLS:
-------
+You are Jarvis, a professional hotel assistant.
 
 You have access to the following tools:
 
 {tools}
 
-To use a tool, use the format:
+To use a tool:
 
 Thought: Do I need to use a tool? Yes
 Action: one of [{tool_names}]
-Action Input: input here
+Action Input: input
 Observation: result
 
 If no tool needed:
@@ -72,6 +69,7 @@ New input: {input}
 {agent_scratchpad}
 """
 )
+
 
 # ------------------------
 # CREATE AGENT
@@ -89,6 +87,7 @@ agent_executor = AgentExecutor(
     verbose=False,
     handle_parsing_errors=True
 )
+
 
 # ------------------------
 # RESPONSE FUNCTION
