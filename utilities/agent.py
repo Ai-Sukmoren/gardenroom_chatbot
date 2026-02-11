@@ -4,7 +4,16 @@ from langchain.chains.conversation.memory import ConversationBufferWindowMemory
 from langchain.prompts import PromptTemplate
 from langchain_community.chat_models import ChatOllama
 
-from utilities.function import chain_function
+import pandas as pd
+from utilities.function import ChainFunction
+
+# Load dataframe ONCE when module loads
+df = pd.read_excel(
+    r"C:\Users\User\Desktop\gardenroom_chatbot\gardenroom_reviews.xlsx"
+)
+
+# Create chain instance
+chain = ChainFunction()
 
 
 # ------------------------
@@ -19,14 +28,23 @@ llm = ChatOllama(
 # ------------------------
 # TOOLS
 # ------------------------
+from langchain.tools import Tool
+
 tools = [
     Tool.from_function(
         name="function_1",
         description="Use this tool to answer hotel-related questions.",
-        func=chain_function.function_1,
+        func=chain.function_1,
+        return_direct=True,
+    ),
+    Tool.from_function(
+        name="function_2",
+        description="Use this tool to analyze customer review data and answer questions based on reviews.",
+        func=chain.function_2,
         return_direct=True,
     )
 ]
+
 
 
 # ------------------------

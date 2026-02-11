@@ -10,7 +10,18 @@ st.set_page_config(
     layout="centered"
 )
 
-st.title("🌿 Gardenroom Chatbot")
+# ------------------------
+# HEADER WITH LOGO (TOP LEFT)
+# ------------------------
+col1, col2 = st.columns([1, 5])
+
+with col1:
+    st.image("assets/logo.png", width=200)
+
+with col2:
+    st.markdown("<h1 style='margin-bottom:0;'>🌿 Gardenroom Chatbot</h1>", unsafe_allow_html=True)
+
+st.markdown("---")
 
 # ------------------------
 # SESSION MEMORY
@@ -18,21 +29,24 @@ st.title("🌿 Gardenroom Chatbot")
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# Display chat history
+# ------------------------
+# DISPLAY CHAT HISTORY
+# ------------------------
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
 # ------------------------
-# INPUT
+# INPUT AREA
 # ------------------------
 prompt = st.chat_input("Ask me about hotel services...")
 
 if prompt:
-    # Store user message
-    st.session_state.messages.append(
-        {"role": "user", "content": prompt}
-    )
+    # Save user message
+    st.session_state.messages.append({
+        "role": "user",
+        "content": prompt
+    })
 
     with st.chat_message("user"):
         st.markdown(prompt)
@@ -50,6 +64,7 @@ if prompt:
             st.markdown(response)
 
     # Save assistant response
-    st.session_state.messages.append(
-        {"role": "assistant", "content": response}
-    )
+    st.session_state.messages.append({
+        "role": "assistant",
+        "content": response
+    })
