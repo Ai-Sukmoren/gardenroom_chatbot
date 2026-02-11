@@ -1,0 +1,8 @@
+[theme]
+base="light"
+
+primaryColor="#6a994e"              # earthy green
+backgroundColor="#f4efe6"           # warm beige
+secondaryBackgroundColor="#d8e2dc"  # sage green
+textColor="#3a2e25"                 # dark brown
+font="sans serif"
