@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import streamlit as st
-from utilities.agent import generate_response
+from utilities.agent import generate_response, make_memory
 
 # ------------------------
 # PAGE CONFIG
@@ -24,6 +24,7 @@ with st.sidebar:
     st.divider()
     if st.button("🗑️ Clear Chat"):
         st.session_state.messages = []
+        st.session_state.memory = make_memory()
         st.rerun()
 
 # ------------------------
@@ -115,10 +116,13 @@ with col2:
 st.markdown("---")
 
 # ------------------------
-# SESSION MEMORY
+# SESSION STATE
 # ------------------------
 if "messages" not in st.session_state:
     st.session_state.messages = []
+
+if "memory" not in st.session_state:
+    st.session_state.memory = make_memory()
 
 # ------------------------
 # DISPLAY CHAT HISTORY
@@ -141,13 +145,13 @@ if prompt:
     with st.chat_message("assistant"):
         try:
             with st.spinner("Jarvis is thinking..."):
-                response = generate_response(prompt)
+                response = generate_response(prompt, st.session_state.memory)
             st.markdown(response)
         except EnvironmentError as e:
             response = f"⚙️ Configuration error: {e}"
             st.error(response)
-        except Exception as e:
-            response = f"❌ Something went wrong. Please try again."
+        except Exception:
+            response = "❌ Something went wrong. Please try again."
             st.error(response)
             logging.getLogger(__name__).exception("Unhandled error during response generation")
 

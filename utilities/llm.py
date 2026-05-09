@@ -18,14 +18,12 @@ class LLMService:
             azure_deployment=_require_env("AZURE_OPENAI_DEPLOYMENT"),
             azure_endpoint=_require_env("AZURE_OPENAI_ENDPOINT"),
             api_key=_require_env("AZURE_OPENAI_API_KEY"),
-            api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-01"),
-            temperature=0.3,
-            streaming=True,
+            api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2025-01-01-preview"),
+            temperature=1,
         )
 
     def invoke(self, prompt: str) -> str:
-        response = self.llm.invoke(prompt)
-        return response.content
+        return self.llm.invoke(prompt).content
 
     def stream(self, prompt: str):
         for chunk in self.llm.stream(prompt):
