@@ -62,6 +62,11 @@ if dark_mode:
     .stMarkdown p, .stMarkdown li, .stMarkdown span {
         color: #f0f0f0 !important;
     }
+    [data-testid="stSidebar"] button,
+    [data-testid="stSidebar"] button p,
+    [data-testid="stSidebar"] button span {
+        color: #f0f0f0 !important;
+    }
     hr {
         border-color: #444 !important;
     }
@@ -87,6 +92,11 @@ else:
     }
     h1, h2, h3, h4, p, span, div, label, li {
         color: #3a2e25 !important;
+    }
+    [data-testid="stSidebar"] button,
+    [data-testid="stSidebar"] button p,
+    [data-testid="stSidebar"] button span {
+        color: #1a1a1a !important;
     }
     </style>
     """, unsafe_allow_html=True)
