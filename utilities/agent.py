@@ -1,34 +1,27 @@
+import os
+import logging
+
 from langchain.tools import Tool
 from langchain.agents import AgentExecutor, create_react_agent
 from langchain.chains.conversation.memory import ConversationBufferWindowMemory
 from langchain.prompts import PromptTemplate
-from langchain_community.chat_models import ChatOllama
+from langchain_openai import AzureChatOpenAI
 
-import pandas as pd
 from utilities.function import ChainFunction
+from utilities.llm import _require_env
 
-# Load dataframe ONCE when module loads
-df = pd.read_excel(
-    r"C:\Users\User\Desktop\gardenroom_chatbot\gardenroom_reviews.xlsx"
-)
+logger = logging.getLogger(__name__)
 
-# Create chain instance
 chain = ChainFunction()
 
-
-# ------------------------
-# LLM (LangChain Ollama)
-# ------------------------
-llm = ChatOllama(
-    model="gemma3:4b",
-    temperature=0.3
+llm = AzureChatOpenAI(
+    azure_deployment=_require_env("AZURE_OPENAI_DEPLOYMENT"),
+    azure_endpoint=_require_env("AZURE_OPENAI_ENDPOINT"),
+    api_key=_require_env("AZURE_OPENAI_API_KEY"),
+    api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-01"),
+    temperature=0.3,
+    streaming=True,
 )
-
-
-# ------------------------
-# TOOLS
-# ------------------------
-from langchain.tools import Tool
 
 tools = [
     Tool.from_function(
@@ -42,24 +35,15 @@ tools = [
         description="Use this tool to analyze customer review data and answer questions based on reviews.",
         func=chain.function_2,
         return_direct=True,
-    )
+    ),
 ]
 
-
-
-# ------------------------
-# MEMORY
-# ------------------------
 memory = ConversationBufferWindowMemory(
     memory_key="chat_history",
-    k=1,
+    k=5,
     return_messages=True,
 )
 
-
-# ------------------------
-# PROMPT
-# ------------------------
 agent_prompt = PromptTemplate.from_template(
 """
 You are Jarvis, a professional hotel assistant.
@@ -88,28 +72,23 @@ New input: {input}
 """
 )
 
-
-# ------------------------
-# CREATE AGENT
-# ------------------------
-agent = create_react_agent(
-    llm,
-    tools,
-    agent_prompt
-)
+agent = create_react_agent(llm, tools, agent_prompt)
 
 agent_executor = AgentExecutor(
     agent=agent,
     tools=tools,
     memory=memory,
     verbose=False,
-    handle_parsing_errors=True
+    handle_parsing_errors=True,
+    max_iterations=5,
 )
 
 
-# ------------------------
-# RESPONSE FUNCTION
-# ------------------------
-def generate_response(prompt: str):
-    response = agent_executor.invoke({"input": prompt})
-    return response["output"]
+def generate_response(prompt: str) -> str:
+    logger.info("Generating response for prompt: %.80s", prompt)
+    try:
+        result = agent_executor.invoke({"input": prompt})
+        return result["output"]
+    except Exception:
+        logger.exception("Agent failed to generate response")
+        raise

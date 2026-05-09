@@ -1,30 +1,33 @@
-import ollama
-from langchain_community.chat_models import ChatOllama
+import os
+import logging
+from langchain_openai import AzureChatOpenAI
+
+logger = logging.getLogger(__name__)
+
+
+def _require_env(key: str) -> str:
+    value = os.getenv(key)
+    if not value:
+        raise EnvironmentError(f"Missing required environment variable: '{key}'")
+    return value
 
 
 class LLMService:
     def __init__(self):
-        self.model_name = "gemma3:4b"
-        self.llm = self._init_ollama()
-
-    def _init_ollama(self) -> ChatOllama:
-        return ChatOllama(
-            model=self.model_name,
-            temperature=0.3
+        self.llm = AzureChatOpenAI(
+            azure_deployment=_require_env("AZURE_OPENAI_DEPLOYMENT"),
+            azure_endpoint=_require_env("AZURE_OPENAI_ENDPOINT"),
+            api_key=_require_env("AZURE_OPENAI_API_KEY"),
+            api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-02-01"),
+            temperature=0.3,
+            streaming=True,
         )
 
-    # Non-streaming (for agent)
     def invoke(self, prompt: str) -> str:
         response = self.llm.invoke(prompt)
         return response.content
 
-    # Native streaming (for UI if needed)
-    def ollama_stream(self, prompt: str):
-        stream = ollama.chat(
-            model=self.model_name,
-            messages=[{"role": "user", "content": prompt}],
-            stream=True
-        )
-
-        for chunk in stream:
-            yield chunk["message"]["content"]
+    def stream(self, prompt: str):
+        for chunk in self.llm.stream(prompt):
+            if chunk.content:
+                yield chunk.content

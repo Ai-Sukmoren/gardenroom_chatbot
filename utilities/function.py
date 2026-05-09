@@ -1,44 +1,46 @@
+import logging
+from pathlib import Path
 from utilities.llm import LLMService
 import pandas as pd
 
-# define
-df = pd.read_excel(r'C:\Users\User\Desktop\gardenroom_chatbot\gardenroom_reviews.xlsx')
+logger = logging.getLogger(__name__)
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+_reviews_path = BASE_DIR / "gardenroom_reviews.xlsx"
+
+try:
+    df = pd.read_excel(_reviews_path)
+    logger.info("Loaded %d review rows from %s", len(df), _reviews_path)
+except FileNotFoundError:
+    logger.error("Reviews file not found: %s", _reviews_path)
+    df = pd.DataFrame()
+
 llm = LLMService()
 
 
 class ChainFunction:
 
     @staticmethod
-    def function_1(question: str, max_attempts: int = 3) -> str:
+    def function_1(question: str) -> str:
         response = ""
-        for chunk in llm.ollama_stream(question):
+        for chunk in llm.stream(question):
             response += chunk
         return response
 
     @staticmethod
-    def function_2(question: str, max_attempts: int = 3) -> str:
-        
+    def function_2(question: str) -> str:
         if df.empty:
             return "No review data available."
 
-        sample_size = min(5, len(df))  # 🔥 prevents crash
-
-        context = df.sample(n=sample_size).to_string()
-
+        context = df.sample(n=min(5, len(df))).to_string()
         prompt = f"""
-    Context:
-    {context}
+Context:
+{context}
 
-    Question:
-    {question}
-    """
-
+Question:
+{question}
+"""
         response = ""
-        for chunk in llm.ollama_stream(prompt):
+        for chunk in llm.stream(prompt):
             response += chunk
-
         return response
-
-
-
-

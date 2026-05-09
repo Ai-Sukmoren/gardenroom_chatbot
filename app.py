@@ -1,3 +1,9 @@
+import logging
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s — %(message)s")
+
+from dotenv import load_dotenv
+load_dotenv()
+
 import streamlit as st
 from utilities.agent import generate_response
 
@@ -11,7 +17,82 @@ st.set_page_config(
 )
 
 # ------------------------
-# HEADER WITH LOGO (TOP LEFT)
+# SIDEBAR
+# ------------------------
+with st.sidebar:
+    dark_mode = st.toggle("🌙 Dark Mode", value=False)
+    st.divider()
+    if st.button("🗑️ Clear Chat"):
+        st.session_state.messages = []
+        st.rerun()
+
+# ------------------------
+# THEME CSS
+# ------------------------
+if dark_mode:
+    st.markdown("""
+    <style>
+    .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    [data-testid="block-container"] {
+        background-color: #1a1a1a !important;
+        color: #f0f0f0 !important;
+    }
+    header[data-testid="stHeader"],
+    [data-testid="stHeader"],
+    [data-testid="stToolbar"],
+    [data-testid="stDecoration"] {
+        background-color: #1a1a1a !important;
+    }
+    [data-testid="stSidebar"],
+    [data-testid="stSidebarContent"],
+    [data-testid="stSidebarUserContent"] {
+        background-color: #2b2b2b !important;
+        color: #f0f0f0 !important;
+    }
+    [data-testid="stChatMessage"],
+    [data-testid="stChatMessageContent"] {
+        background-color: #2b2b2b !important;
+        color: #f0f0f0 !important;
+    }
+    h1, h2, h3, h4, p, span, label, li {
+        color: #f0f0f0 !important;
+    }
+    .stMarkdown p, .stMarkdown li, .stMarkdown span {
+        color: #f0f0f0 !important;
+    }
+    hr {
+        border-color: #444 !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+else:
+    st.markdown("""
+    <style>
+    .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"] {
+        background-color: #f4efe6 !important;
+        color: #3a2e25 !important;
+    }
+    [data-testid="stSidebar"],
+    [data-testid="stSidebarContent"] {
+        background-color: #d8e2dc !important;
+        color: #3a2e25 !important;
+    }
+    [data-testid="stChatMessage"] {
+        background-color: #e8f0e9 !important;
+        color: #3a2e25 !important;
+    }
+    h1, h2, h3, h4, p, span, div, label, li {
+        color: #3a2e25 !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+# ------------------------
+# HEADER WITH LOGO
 # ------------------------
 col1, col2 = st.columns([1, 5])
 
@@ -42,29 +123,22 @@ for msg in st.session_state.messages:
 prompt = st.chat_input("Ask me about hotel services...")
 
 if prompt:
-    # Save user message
-    st.session_state.messages.append({
-        "role": "user",
-        "content": prompt
-    })
+    st.session_state.messages.append({"role": "user", "content": prompt})
 
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    # Assistant response
     with st.chat_message("assistant"):
         try:
             with st.spinner("Jarvis is thinking..."):
                 response = generate_response(prompt)
-
             st.markdown(response)
-
+        except EnvironmentError as e:
+            response = f"⚙️ Configuration error: {e}"
+            st.error(response)
         except Exception as e:
-            response = f"❌ Error: {e}"
-            st.markdown(response)
+            response = f"❌ Something went wrong. Please try again."
+            st.error(response)
+            logging.getLogger(__name__).exception("Unhandled error during response generation")
 
-    # Save assistant response
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": response
-    })
+    st.session_state.messages.append({"role": "assistant", "content": response})

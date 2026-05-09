@@ -1,0 +1,13 @@
+version: '3.9'
+
+services:
+  gardenroom-chat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gardenroom-chat
+    ports:
+      - "80:80"
+    env_file:
+      - .env
+    restart: unless-stopped
